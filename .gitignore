@@ -1,1 +1,7 @@
-.env
+Backend/venv/
+Backend/.env
+Backend/__pycache__/
+
+ai-travel-planner/node_modules/
+ai-travel-planner/.next/
+ai-travel-planner/.env.local
