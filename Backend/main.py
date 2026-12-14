@@ -1,10 +1,14 @@
-from fastapi import FastAPI
+from fastapi import FastAPI,HTTPException
+from pwdlib import PasswordHash
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import os
+import psycopg
+
 from dotenv import load_dotenv
 
 app=FastAPI()
+password_hash = PasswordHash.recommended()
 
 app.add_middleware(
     CORSMiddleware,
