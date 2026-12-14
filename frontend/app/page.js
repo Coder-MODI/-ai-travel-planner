@@ -94,8 +94,13 @@ export default function Home() {
                  <h3>Day {activity.day}</h3>
                      <ul>
                       {
-                        activity.activities.map((place)=>
-                          <li key={place}>{place}</li>
+                        activity.activities.map((place_desc)=>
+                          <div key={place_desc.place}>
+                            <li key={place_desc.place}>{place_desc.place}</li>
+                            <li     >{place_desc.description}</li>
+                            <li >{place_desc.duration}</li>
+                            <li>{place_desc.tickets_required}</li>
+                          </div>
                         )
                       }
                      </ul>
