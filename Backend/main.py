@@ -2,10 +2,13 @@ from fastapi import FastAPI,HTTPException
 from pwdlib import PasswordHash
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from pydantic import EmailStr
 import os
 import psycopg
 
 from dotenv import load_dotenv
+
+load_dotenv()
 
 app=FastAPI()
 password_hash = PasswordHash.recommended()
@@ -76,3 +79,42 @@ def plan_trip(trip:TripDetails):
                             }]
         }]
         }
+
+
+class UserRegister(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+
+
+def get_db_connection():
+    conn = psycopg.connect(
+        host = os.getenv("DB_HOST"),
+        port = os.getenv("DB_PORT"),
+        dbname = os.getenv("DB_NAME"),
+        user = os.getenv("DB_USER"),
+        password =  os.getenv("DB_PASSWORD")
+        )
+    return conn
+
+@app.post("/check-email")
+def check_email(user: UserRegister):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        'Select id FROM users WHERE email = %s',
+        (user.email,)
+    )
+    existing_user = cursor.fetchone()
+    cursor.close()
+    conn.close()
+    if existing_user:
+        return {'message': 'Email already registerd'}
+    return {'message': 'Email is available'}
+
+
+
+@app.post("/register")
+
+def register(user: UserRegister):
+    print(user.name)
