@@ -97,24 +97,53 @@ def get_db_connection():
         )
     return conn
 
-@app.post("/check-email")
-def check_email(user: UserRegister):
+def email_exists(user: UserRegister):
     conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute(
-        'Select id FROM users WHERE email = %s',
-        (user.email,)
-    )
-    existing_user = cursor.fetchone()
-    cursor.close()
-    conn.close()
-    if existing_user:
-        return {'message': 'Email already registerd'}
-    return {'message': 'Email is available'}
-
-
+    try:
+        with conn.cursor() as cursor: 
+            cursor.execute(
+                'Select id FROM users WHERE email = %s',
+                (user.email,)
+            )
+            existing_user = cursor.fetchone()
+            return existing_user is not None
+    finally:
+        conn.close()
 
 @app.post("/register")
+def register(user:UserRegister):
+    if email_exists(user.email):
+        raise HTTPException(
+            status_code= 409,
+            detail='Email already registered'
+        )
 
-def register(user: UserRegister):
-    print(user.name)
+    conn= get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            hashed_password = password_hash.hash(user.password)
+            cursor.execute(
+                """
+                INSERT INTO users (name,email,hashed_password)
+                VALUES (%s, %s, %s)
+                RETURNING id,name,email
+                """
+                (user.name,user.email,hashed_password)
+            )
+            new_user = cursor.fetchone()
+        conn.commit()
+        return {
+            'message': 'User registered successfully',
+            'user': {
+                'id': new_user[0],
+                'name': new_user[1],
+                'email':new_user[2]
+            }
+        }
+    finally:
+        conn.close()
+    
+    
+
+
+
