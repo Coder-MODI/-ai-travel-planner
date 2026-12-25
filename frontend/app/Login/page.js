@@ -107,7 +107,7 @@ export default function Login() {
           <p>
             Don't have an account?
             {" "}
-            <Link href="/signup">Sign Up</Link>
+            <Link href="/Signup">Sign Up</Link>
           </p>
         </div>
 

@@ -5,14 +5,13 @@ from pydantic import BaseModel
 from pydantic import EmailStr
 import os
 import psycopg
-
 from dotenv import load_dotenv
 
 load_dotenv()
 
-app=FastAPI()
-password_hash = PasswordHash.recommended()
+# CODE: <---- SETTING UP CORS MIDDLE WARE SO THAT 3000 CAN SEND MESSAGE TO 8000---->
 
+app=FastAPI()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
@@ -20,6 +19,76 @@ app.add_middleware(
     allow_methods=['*'],
     allow_headers=['*'],
 )
+
+# Code:  <---- USER LOGIN AND REGISTRATION ---->
+class UserRegister(BaseModel):
+    name: str
+    email: EmailStr
+    password: str
+
+
+password_hash = PasswordHash.recommended()
+
+
+def get_db_connection():
+    conn = psycopg.connect(
+        host = os.getenv("DB_HOST"),
+        port = os.getenv("DB_PORT"),
+        dbname = os.getenv("DB_NAME"),
+        user = os.getenv("DB_USER"),
+        password =  os.getenv("DB_PASSWORD")
+        )
+    return conn
+
+def email_exists(email):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor: 
+            cursor.execute(
+                'Select id FROM users WHERE email = %s',
+                (email,)
+            )
+            existing_user = cursor.fetchone()
+            return existing_user is not None
+    finally:
+        conn.close()
+
+@app.post("/register")
+def register(user:UserRegister):
+    if email_exists(user.email):
+        raise HTTPException(
+            status_code= 409,
+            detail='Email already registered'
+        )
+
+    conn= get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            hashed_password = password_hash.hash(user.password)
+            cursor.execute(
+                """
+                INSERT INTO users (name,email,hashed_password)
+                VALUES (%s, %s, %s)
+                RETURNING id,name,email
+                """,
+                (user.name,user.email,hashed_password)
+            )
+            new_user = cursor.fetchone()
+        conn.commit()
+        return {
+            'message': 'User registered successfully',
+            'user': {
+                'id': new_user[0],
+                'name': new_user[1],
+                'email':new_user[2]
+            }
+        }
+    finally:
+        conn.close()
+
+
+
+# Code:  <---- MAIN FUNCTION OF THE APP ---->
 
 class TripDetails(BaseModel):
     destination:str
@@ -81,67 +150,6 @@ def plan_trip(trip:TripDetails):
         }
 
 
-class UserRegister(BaseModel):
-    name: str
-    email: EmailStr
-    password: str
-
-
-def get_db_connection():
-    conn = psycopg.connect(
-        host = os.getenv("DB_HOST"),
-        port = os.getenv("DB_PORT"),
-        dbname = os.getenv("DB_NAME"),
-        user = os.getenv("DB_USER"),
-        password =  os.getenv("DB_PASSWORD")
-        )
-    return conn
-
-def email_exists(user: UserRegister):
-    conn = get_db_connection()
-    try:
-        with conn.cursor() as cursor: 
-            cursor.execute(
-                'Select id FROM users WHERE email = %s',
-                (user.email,)
-            )
-            existing_user = cursor.fetchone()
-            return existing_user is not None
-    finally:
-        conn.close()
-
-@app.post("/register")
-def register(user:UserRegister):
-    if email_exists(user.email):
-        raise HTTPException(
-            status_code= 409,
-            detail='Email already registered'
-        )
-
-    conn= get_db_connection()
-    try:
-        with conn.cursor() as cursor:
-            hashed_password = password_hash.hash(user.password)
-            cursor.execute(
-                """
-                INSERT INTO users (name,email,hashed_password)
-                VALUES (%s, %s, %s)
-                RETURNING id,name,email
-                """
-                (user.name,user.email,hashed_password)
-            )
-            new_user = cursor.fetchone()
-        conn.commit()
-        return {
-            'message': 'User registered successfully',
-            'user': {
-                'id': new_user[0],
-                'name': new_user[1],
-                'email':new_user[2]
-            }
-        }
-    finally:
-        conn.close()
     
     
 

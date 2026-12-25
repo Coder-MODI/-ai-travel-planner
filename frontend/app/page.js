@@ -22,7 +22,7 @@ export default function Home() {
             Login
           </Link>
 
-          <Link href="/signup" className={styles.signup}>
+          <Link href="/Signup" className={styles.signup}>
             Get Started
           </Link>
         </div>
