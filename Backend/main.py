@@ -20,7 +20,7 @@ app.add_middleware(
     allow_headers=['*'],
 )
 
-# Code:  <---- USER LOGIN AND REGISTRATION ---->
+# Code:  <---- USER REGISTRATION ---->
 class UserRegister(BaseModel):
     name: str
     email: EmailStr
@@ -85,6 +85,50 @@ def register(user:UserRegister):
         }
     finally:
         conn.close()
+
+
+# <---- USER LOGIN ---->
+
+class Login(BaseModel):
+    email: EmailStr
+    password: str
+
+def get_user_by_email(email):
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                SELECT id,name,email,hashed_passeord FROM users WHERE email = %s
+                """,(email,)
+            )
+        user = cursor.fetchone()
+        return user
+    finally:
+        conn.close()
+
+@app.get('/login_detail')
+def get_user(user:Login):
+    existing_user = email_exists(user.email)
+    if existing_user is None:
+        raise HTTPException(
+            status_code= 401,
+            detail = "Invalid email or password"
+        )
+    stored_password=  existing_user[3]
+    if not password_hash.verify(user.password,stored_password):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+    return{
+        'message': "Login successful",
+        'user':{
+            "id": existing_user[0],
+            "name": existing_user[1],
+            "email": existing_user[2]
+        }
+    }
 
 
 
