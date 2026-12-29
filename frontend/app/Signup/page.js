@@ -4,8 +4,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import styles from "./page.module.css";
+import { useRouter } from 'next/navigation';
 
 export default function Signup() {
+  const rout = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -47,6 +49,9 @@ export default function Signup() {
         });
         const recv_msg = await response.json();
         setMessage(recv_msg); 
+        alert('Login Successful.')
+        rout.push('/Login');
+
     }
     catch(error)
     {
