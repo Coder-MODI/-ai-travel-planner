@@ -4,15 +4,18 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import styles from "./page.module.css";
+import {useRouter} from 'next/navigation';
 
 export default function Login() {
+  const rout = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
 
-  function handleLogin(e) {
+  const handleLogin= async(e) =>
+  {
     e.preventDefault();
     setError("");
 
@@ -22,10 +25,36 @@ export default function Login() {
     }
 
     // Backend authentication will be connected here.
-    console.log({
-      email: email.trim(),
-      rememberMe
-    });
+    const login_details= {
+      "email": email.trim(),
+      "password": password
+    };
+
+    const url = 'http://127.0.0.1:8000/login_detail'
+
+    try{
+      const response = await fetch(url,{
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(login_details)
+      });
+
+      const recv_msg = await response.json();
+      console.log(recv_msg);
+      if (recv_msg.exists)
+      {
+        alert('Login Successful.');
+        rout.push('/Main_app');
+      }
+    }
+    catch(error)
+    {
+      console.log("Error in recieving msg.");
+    }
+
+
   }
 
   return (

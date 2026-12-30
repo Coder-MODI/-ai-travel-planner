@@ -99,17 +99,17 @@ def get_user_by_email(email):
         with conn.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT id,name,email,hashed_passeord FROM users WHERE email = %s
+                SELECT id,name,email,hashed_password FROM users WHERE email = %s
                 """,(email,)
             )
-        user = cursor.fetchone()
-        return user
+            user = cursor.fetchone()
+            return user
     finally:
         conn.close()
 
-@app.get('/login_detail')
+@app.post('/login_detail')
 def get_user(user:Login):
-    existing_user = email_exists(user.email)
+    existing_user = get_user_by_email(user.email)
     if existing_user is None:
         raise HTTPException(
             status_code= 401,
@@ -122,6 +122,7 @@ def get_user(user:Login):
             detail="Invalid email or password"
         )
     return{
+        'exists': True,
         'message': "Login successful",
         'user':{
             "id": existing_user[0],
