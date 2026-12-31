@@ -23,7 +23,12 @@ export default function Home() {
     setSubmitday(days);
     setSubmitdest(destination);
 
-    const userdata={"destination":destination,"days":days,"preference": preference};
+    const userdata={
+      "destination":destination,
+      "days":days,
+      "preference": preference
+    };
+
     const url= 'http://127.0.0.1:8000/plan-trip';
 
     try{
@@ -35,7 +40,7 @@ export default function Home() {
       const recv_data = await response.json();
       console.log(recv_data);
       setData(recv_data);
-      
+
     }
     catch(error)
     {
@@ -89,22 +94,7 @@ export default function Home() {
 
             Itinerary:
               {
-                data.itinerary.map((activity)=>(
-                <div key={activity.day}>
-                 <h3>Day {activity.day}</h3>
-                     <ul>
-                      {
-                        activity.activities.map((place_desc)=>
-                          <div key={place_desc.place}>
-                            <li key={place_desc.place}>{place_desc.place}</li>
-                            <li     >{place_desc.description}</li>
-                            <li >{place_desc.duration}</li>
-                            <li>{place_desc.tickets_required}</li>
-                          </div>
-                        )
-                      }
-                     </ul>
-              </div>))
+                data.itinerary
               };
         </div>
       }

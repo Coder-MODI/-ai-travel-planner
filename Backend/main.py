@@ -6,6 +6,7 @@ from pydantic import EmailStr
 import os
 import psycopg
 from dotenv import load_dotenv
+from google import genai
 
 load_dotenv()
 
@@ -134,6 +135,7 @@ def get_user(user:Login):
 
 
 # Code:  <---- MAIN FUNCTION OF THE APP ---->
+client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 
 class TripDetails(BaseModel):
     destination:str
@@ -154,44 +156,15 @@ def plan_trip(trip:TripDetails):
     Preference: {trip.preference}
     """
     print(prompt)
+    interaction = client.interactions.create(
+    model="gemini-helium",
+    input=prompt
+     )
     return {
         "destination":trip.destination,
         "days": trip.days,
         "preference":trip.preference,
-        'itinerary':
-        [
-        {
-            "day": 1,
-            "activities": [
-                {
-                    'place': 'Jubliee Park',
-                    'description': 'A famous tourist spot in Jamshedpur',
-                    'duration': '1 pm to 2 pm',
-                    'tickets_required': False
-                },
-                {
-                    'place': 'Khaoo Gully',
-                    'description': 'A famous food stree where all types of food available.',
-                    'duration': '6 pm to 7 pm',
-                    'tickets_required': False
-                }]
-        },
-        {
-            'day': 2,
-            "activities": [
-                            {
-                                'place': 'PM mall',
-                                'description': 'A famous shopping mall   Jamshedpur',
-                                'duration': '1 pm to 2 pm',
-                                'tickets_required': False
-                            },
-                            {
-                                'place': 'Science City',
-                                'description': 'A famous area to explore scientific places.',
-                                'duration': '6 pm to 7 pm',
-                                'tickets_required': True
-                            }]
-        }]
+        'itinerary': interaction.output_text
         }
 
 
